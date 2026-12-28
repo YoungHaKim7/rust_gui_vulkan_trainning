@@ -1,3 +1,18 @@
+# 261228 fix(gemini NEON)
+
+```
+Upgrade DSD and G.728 SIMD kernels
+Add CLI codec copy and sample-accurate trim
+Expand C-ABI for side data and BSF graph
+Add C11 FFI link test and audio trim golden
+Update docs, fmt, cross-target clippy, and test
+```
+
+
+
+<hr />
+
+
 ```bash
 ✔︎ Bottle Manifest dav1d (1.5.4)                                                                                                                            Downloaded   17.4KB/ 17.4KB
 ✔︎ Bottle Manifest lame (4.0)                                                                                                                               Downloaded   26.4KB/ 26.4KB
