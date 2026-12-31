@@ -22,8 +22,10 @@
 # Vulkano-Shaders
 - https://docs.rs/vulkano-shaders/latest/vulkano_shaders/
 
-- vulkano-shader폐기됨(261231)
+- vulkano-shader는 macros쪽으로 통합됨(261231)
   - https://github.com/vulkano-rs/vulkano/pull/2858
+    - Vulkano-macros: vulkano-shaders의 모든 기능이 vulkano-macros로 통합
+
 ```
 ### Additions
 - The vulkano crate now reexports the `shader!`, `include_vulkano_glsl` and `include_vulkano_slang` macros.
