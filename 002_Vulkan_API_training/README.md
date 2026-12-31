@@ -16,8 +16,20 @@
 
 <img src="https://github.com/YoungHaKim7/vulkan-tutorial-rust_cpp/blob/main/assets/gallery.jpg" />
 
+## vulkano docs
+- https://vulkano.rs/
+
 # Vulkano-Shaders
 - https://docs.rs/vulkano-shaders/latest/vulkano_shaders/
+
+- vulkano-shader폐기됨(261231)
+  - https://github.com/vulkano-rs/vulkano/pull/2858
+```
+### Additions
+- The vulkano crate now reexports the `shader!`, `include_vulkano_glsl` and `include_vulkano_slang` macros.
+- Added the vulkano-codegen crate, which contains all codegen for vulkano's macros, with vulkano-macros being a shim over this crate. This allows other libraries to make use of our codegen.
+- Vulkano-macros: all functionality of vulkano-shaders was merged into vulkano-macros; vulkano-shaders has been deprecated.
+```
 
 # (Unity 지만 잘 정리됨)버텍스 및 프래그먼트 셰이더 예제(Vertex and fragment shader examples)
 https://docs.unity3d.com/kr/2017.1/Manual/SL-VertexFragmentShaderExamples.html
