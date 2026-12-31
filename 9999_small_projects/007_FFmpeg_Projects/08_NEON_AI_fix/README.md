@@ -1,3 +1,39 @@
+# 270101
+
+Completed the image-codec, `image2`, GIF, PNG, and MJPEG/JPEG milestone batch against FFmpeg 9.1, with full CLI integration, C-ABI exports, documentation, and verification (**643 passed, 0 failed**, `cargo clippy --offline --all-targets -- -D warnings` clean, `cargo fmt` clean).
+
+### Summary of Changes
+
+1. **Pixel Formats & `Frame` Geometry (`libavutil`)**
+   - Added 47 pixel formats (`pal8`, `rgb8`/`bgr8`, `monob`/`monow`, `ya8`/`ya16*`, `gray16*`, `rgb48*`/`rgba64*`, `rgb555`/`565`, `bgr555`/`565`, `rgb0`/`bgr0`/`0rgb`/`0bgr`, `yuvj*`, `grayf32*`/`gbrpf32*`, etc.) in [pixfmt.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/util/pixfmt.rs) and literal `pixdesc.c` descriptors + fixed `PixFmtFlags` bit values in [pixdesc.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/util/pixdesc.rs) (generated via [extract_pixdesc.py](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/tools/extract_pixdesc.py)).
+   - Added bitstream-packed linesizes, 1024-byte `PAL8` palette plane sizing/copying, `set_systematic_pal2`, and `Frame::palette()` / `Frame::palette_mut()` in [imgutils.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/util/imgutils.rs) and [frame.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/util/frame.rs).
+
+2. **`image2`, Pipe Demuxers, `mjpeg`, & GIF Containers (`libavformat`)**
+   - Ported `image2` demuxer/muxer (`AVFMT_NOFILE`), `image2pipe`, 15 `*_pipe` demuxers + `mjpeg` raw demuxer, 17 literal probe functions, and `av_get_frame_filename`/`av_get_frame_filename2`/`av_filename_number_test` in [image2.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/format/image2.rs), wired into [demux.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/format/demux.rs), [mux.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/format/mux.rs), and [format/mod.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/format/mod.rs).
+   - Ported animated GIF demuxer & muxer (GCE delay patching, `NETSCAPE2.0` loop extension, trailer) in [format/gif.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/format/gif.rs).
+
+3. **Image Codecs, Parsers, FFI, & SIMD (`libavcodec`)**
+   - **Simple image codecs** in [image/mod.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/image/mod.rs): [pnm.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/image/pnm.rs) (`pbm`/`pgm`/`pgmyuv`/`ppm`/`pam`/`pfm`), [bmp.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/image/bmp.rs) (incl. bitfields, RLE4/RLE8), [targa.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/image/targa.rs), [qoi.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/image/qoi.rs), [sgi.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/image/sgi.rs), [pcx.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/image/pcx.rs), [sunrast.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/image/sunrast.rs) (dec + enc), plus [xwd.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/image/xwd.rs) and [xpm.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/image/xpm.rs) (dec).
+   - **GIF + LZW**: [lzw.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/image/lzw.rs) (GIF & TIFF LZW dec/enc) and [image/gif.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/image/gif.rs) (`GifDecoder`, `GifEncoder`, `split_gif_frames`).
+   - **PNG + runtime `zlib` FFI + SIMD**: [zlib_ffi.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/image/zlib_ffi.rs) (`dlopen`/`dlsym` loader for `libz`) and [png.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/image/png.rs) (`PngDecoder`, `PngEncoder`, `split_png_frames`, Adam7 interlacing, all 10 formats & 6 predictors, dual-arch NEON/SSE2 `PngDsp`).
+   - **MJPEG/JPEG + SIMD + parser**: [mjpeg.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/image/mjpeg.rs) (`SOF0`/`SOF1` sequential, `SOF2` progressive DC/AC/refinement, `SOF3` lossless RCT/YUV, restart intervals, `APP0`/`APP14`/`COM`, `split_mjpeg_frames`, bit-exact NEON/SSE2 `simple_idct_put` from [mpeg2.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/mpeg2.rs) + NEON/SSE2 `0xFF` scan & 2× upsampling).
+
+4. **CLI, `swscale`, C-ABI, & Docs**
+   - Wired `-c:v` decoder/encoder dispatch, `image2` CLI flags, encoder pixel-format negotiation, and CPU image pixel-format conversion in [cli.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/fftools/cli.rs), [transcode.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/fftools/transcode.rs), and [swscale/mod.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/swscale/mod.rs).
+   - Exported `ffrs_av_get_bits_per_pixel`, `ffrs_av_image_get_buffer_size`, `ffrs_av_get_frame_filename2`, `ffrs_av_filename_number_test`, `ffrs_zlib_version`, `ffrs_png_add_bytes_l2`, `ffrs_png_add_paeth_prediction`, `ffrs_image_decode`, and `ffrs_image_encode` in [ffi/mod.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/ffi/mod.rs) and [ffmpeg_rs.h](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/include/ffmpeg_rs.h), verified by Rust and C11 (`cc -std=c11 -Wall -Wextra -Werror`) in [ffi_c_abi.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/tests/ffi_c_abi.rs).
+   - Updated [README.md](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/README.md), [lib.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/lib.rs), [codec/mod.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/mod.rs), and [format/mod.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/format/mod.rs).
+
+### Verification
+
+- `cargo fmt && cargo clippy --offline --all-targets -- -D warnings` — exit 0, 0 warnings.
+- `cargo build --offline --lib && cargo test --offline` — **643 passed, 0 failed**:
+  - `src/lib.rs` unit tests: 508 passed
+  - [image_codecs.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/tests/image_codecs.rs): 13 passed (bit-exact vs system `ffmpeg` 9.1 across all 12 image codecs, parsers, animated GIF, Adam7 PNG, progressive/lossless/DRI/RGB MJPEG, and CLI pipelines)
+  - [ffi_c_abi.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/tests/ffi_c_abi.rs): 6 passed (including C11 compile/link/exec against `libffmpeg_rs.dylib`)
+  - [golden.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/tests/golden.rs): 31 passed; [util.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/tests/util.rs): 59 passed; remaining suites: 26 passed.
+
+<hr />
+
 Completed the macOS ARM64 & x86_64 cross-platform port, finished the in-progress H.264 Main Profile B-slice decoder, added dual-arch SIMD (`aarch64` NEON + `x86_64` SSE/SSE2/SSE4.1/AVX/AVX2/FMA3) and multi-threaded parallelism, implemented lossless FLAC decoding with SIMD LPC/decorrelation, and exposed a C-ABI/FFI layer matching `./FFmpeg`.
 
 ### Summary of Changes
