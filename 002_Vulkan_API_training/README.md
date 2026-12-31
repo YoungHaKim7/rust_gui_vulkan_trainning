@@ -31,6 +31,15 @@
 - Vulkano-macros: all functionality of vulkano-shaders was merged into vulkano-macros; vulkano-shaders has been deprecated.
 ```
 
+### 추가 사항
+- 이제 vulkano crate가 `shader!`, `include_vulkano_glsl`, `include_vulkano_slang` 매크로를 재수출합니다.
+- vulkano 매크로용 모든 codegen을 포함하는 vulkano-codegen 크레이트를 추가했으며, vulkano-macros는 이 크레이트를 대체하는 역할을 합니다. 이를 통해 다른 라이브러리들이 우리 코드젠을 활용할 수 있습니다.
+- Vulkano-macros: vulkano-shaders의 모든 기능이 vulkano-macros로 통합되었으며, vulkano-shaders는 더 이상 지원되지 않습니다.
+
+- 따로 `Cargo.toml`에서 통제해줄필요 없음
+
+<hr />
+
 # (Unity 지만 잘 정리됨)버텍스 및 프래그먼트 셰이더 예제(Vertex and fragment shader examples)
 https://docs.unity3d.com/kr/2017.1/Manual/SL-VertexFragmentShaderExamples.html
 
