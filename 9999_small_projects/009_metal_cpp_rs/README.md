@@ -66,3 +66,28 @@ cargo run --release -p voxel_app -- --world veloren --seed 7 --map-size-lg 6 --d
 ```
 
 <hr />
+
+# clippy fix
+
+`cargo clippy --all-features --all-targets -- -D warnings` now passes cleanly (exit code `0`), and all unit/integration/GPU tests across the modified crates pass with zero regressions.
+
+### Summary of Fixes
+- **Workspace clippy config & default targets**:
+  - Added [clippy.toml](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/clippy.toml) carrying Veloren's upstream threshold settings (`too-many-arguments-threshold = 15`, `single-char-binding-names-threshold = 8`, `type-complexity-threshold = 750`).
+  - Added `default-members` in [Cargo.toml](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/Cargo.toml#L30-L36) targeting the 5 engine crates (`voxel_mesh`, `veloren_mesh`, `metal_platform`, `metal_renderer`, `voxel_app`) so `--all-features` exercises both `aetherwork` and `veloren` features without triggering upstream Veloren's mutually exclusive `be-dyn-lib`/`use-dyn-lib` `compile_error!` or missing WASM `veloren.wit`.
+- **Engine crates**:
+  - [metal_renderer/src/aether/mod.rs](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/crates/metal_renderer/src/aether/mod.rs) & [metal_renderer/src/veloren/mod.rs](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/crates/metal_renderer/src/veloren/mod.rs): collapsed nested `if let` chains.
+  - [veloren_mesh/src/greedy.rs](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/crates/veloren_mesh/src/greedy.rs) & [veloren_mesh/src/terrain.rs](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/crates/veloren_mesh/src/terrain.rs): collapsed `if let`, removed now-unfulfilled `#[expect(clippy::too_many_arguments)]`, replaced `Option::map` returning `()` with `if let`, removed redundant `as u8` casts.
+  - [voxel_app/src/aether_driver.rs](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/crates/voxel_app/src/aether_driver.rs) & [voxel_app/src/veloren_driver.rs](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/crates/voxel_app/src/veloren_driver.rs): collapsed nested `if let`s and cleaned argument-count lint attributes.
+  - [voxel_mesh/src/packs.rs](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/crates/voxel_mesh/src/packs.rs), [voxel_mesh/src/math.rs](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/crates/voxel_mesh/src/math.rs), [voxel_mesh/src/mesher/mod.rs](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/crates/voxel_mesh/src/mesher/mod.rs), [voxel_mesh/src/mesher/chunk.rs](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/crates/voxel_mesh/src/mesher/chunk.rs): applied range-contains, doc-comment, `Default` struct-init, identical `if` branch, and argument-count fixes.
+- **Workspace path dependencies**:
+  - [content_loader/src/lib.rs](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/crates/content_loader/src/lib.rs): replaced `contains_key` + `insert` with `Entry::Vacant`.
+  - [aetherwork_net/src/crypto.rs](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/crates/aetherwork_net/src/crypto.rs): switched fixed-size `chunks_exact`/`chunks_exact_mut` to `as_chunks`/`as_chunks_mut`.
+  - [engine_core/src/caves.rs](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/crates/engine_core/src/caves.rs), [engine_core/src/world.rs](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/crates/engine_core/src/world.rs), [engine_core/src/crafting.rs](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/crates/engine_core/src/crafting.rs), [engine_core/src/megastructures.rs](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/crates/engine_core/src/megastructures.rs), [engine_core/src/lib.rs](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/crates/engine_core/src/lib.rs): replaced `6.28` with `std::f32::consts::TAU`, fixed checked division, `if_same_then_else`, `?` operator, `Default` struct init, and allowed `needless_range_loop` on 3D voxel coordinate loops.
+  - [veloren-common/src/recipe.rs](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/crates/veloren-common/src/recipe.rs), [veloren-common/src/terrain/sprite/mod.rs](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/crates/veloren-common/src/terrain/sprite/mod.rs), [veloren-world/src/site/plot/gnarling.rs](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/crates/veloren-world/src/site/plot/gnarling.rs), [veloren-world/src/site/plot/haniwa.rs](file:///Users/gy/my_projects/Rust_lang/9999/metal-voxel-rs/crates/veloren-world/src/site/plot/haniwa.rs): removed redundant `.as_slice()`, allowed `try_from_instead_of_from_str`, simplified late init and range loop.
+
+### Verified
+- `cargo clippy --all-features --all-targets -- -D warnings`: **0 errors** (exit code `0`).
+- `cargo test --offline && cargo test --offline -p aetherwork_net -p content_loader -p engine_core`: **217/217 passed** (`metal_platform` 1, `metal_renderer` 1, `veloren_mesh` 2, `voxel_app` 1, `voxel_mesh` 13, `aetherwork_net` 9, `content_loader` 8, `engine_core` 182).
+
+<hr />
