@@ -32,6 +32,42 @@ Completed the image-codec, `image2`, GIF, PNG, and MJPEG/JPEG milestone batch ag
   - [ffi_c_abi.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/tests/ffi_c_abi.rs): 6 passed (including C11 compile/link/exec against `libffmpeg_rs.dylib`)
   - [golden.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/tests/golden.rs): 31 passed; [util.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/tests/util.rs): 59 passed; remaining suites: 26 passed.
 
+# 2
+Completed the VP8, VP9, AV1, IVF, Matroska/WebM multi-stream container, codec parsers, CLI `-map`, and C-ABI milestone batch against FFmpeg 9.1 (**665 passed, 0 failed**, `cargo clippy --offline --all-targets -- -D warnings` clean, `cargo fmt` clean).
+
+### Summary of Changes
+
+1. **VP8 Video Decoder & Shared VPX Range Coder (`libavcodec`)**
+   - Ported the bit-exact VP8/VP9 boolean arithmetic coder (`vpx_rac.h`) in [vpx_rac.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/vpx_rac.rs).
+   - Ported `vp8.c`, `vp8data.{h,c}`, `vp8dsp.c`, and VP8 `h264pred` in [vp8.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/vp8.rs), [vp8/dsp.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/vp8/dsp.rs), and [vp8/tables.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/vp8/tables.rs) (extracted via [extract_vp8_tables.py](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/tools/extract_vp8_tables.py)) with dual-arch AArch64 NEON & x86_64 SSE2 SIMD kernels (IDCT, 6-tap/4-tap epel & bilinear MC, normal/simple loop filters), profiles 0–3, multi-partition decoding, segmentation, `lf_delta`, and invisible altref/golden frames.
+
+2. **VP9 Video Decoder & `vp9_superframe_split` BSF (`libavcodec`)**
+   - Ported `vp9_superframe_split.c` in [vp9_superframe_split.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/bsf/vp9_superframe_split.rs) and registered it in [bsf/mod.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/bsf/mod.rs).
+   - Ported `vp9*.c`, `vp9prob.c`, `vp9data.c`, and `vp9dsp_template.c` in [vp9.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/vp9.rs), [vp9/prob.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/vp9/prob.rs), [vp9/dsp.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/vp9/dsp.rs), and [vp9/tables.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/vp9/tables.rs) (extracted via [extract_vp9_tables.py](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/tools/extract_vp9_tables.py)): profiles 0–3 (8-bit & 10-bit 4:2:0/4:2:2/4:4:4 + GBRP), automatic superframe splitting, `show_existing_frame`, lossless IWHT, multi-tile, scaled refs, compound prediction, loop filter, backward prob adaptation, and NEON/SSE2 8-tap subpel MC SIMD.
+
+3. **AV1 Decoder (`cbs_av1` Pure-Rust OBU Parser + Runtime `libdav1d` FFI)**
+   - Ported `av1.h`, `av1_parse.{h,c}`, `cbs_av1.{h,c}`, `cbs_av1_syntax_template.c`, and `av1dec.c` global-motion/ref tracking in [av1/obu.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/av1/obu.rs).
+   - Ported `libdav1d.c` via runtime `dlopen`/`dlsym` FFI against `libdav1d` API v7 (with compile-time `size_of`/`offset_of!` ABI checks) in [av1/dav1d_ffi.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/av1/dav1d_ffi.rs) and unified both in [av1.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/video/av1.rs).
+
+4. **Containers (`IVF`, Multi-Stream `Matroska/WebM`), Parsers, & CLI `-map`**
+   - Ported On2 IVF demuxer & muxer in [ivf.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/format/ivf.rs) and fixed `BufWriter::seek` in [io.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/format/io.rs).
+   - Extended `Demuxer` (`read_header_streams`) and `InputFormatContext` for multi-stream containers in [demux.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/format/demux.rs) and [format/mod.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/format/mod.rs), and ported the Matroska/WebM demuxer (EBML probe, streaming Clusters, `SimpleBlock`/`BlockGroup`, Xiph/Fixed/EBML lacing, `HeaderStrip` & `Zlib` content decoding, `avcC`→Annex-B, `av1C`, `A_AAC`→ADTS, `A_FLAC` `STREAMINFO`) in [matroska.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/format/matroska.rs).
+   - Ported `vp8`, `vp9`, `av1`, `h264`, `aac`/`ac3`, and `mpegaudio` elementary-stream parsers in [parser.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/parser.rs).
+   - Wired VP8/VP9/AV1 decoding, `-map` stream selection (plus automatic audio/video default selection), and multi-stream dumping in [cli.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/fftools/cli.rs), [transcode.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/fftools/transcode.rs), and [dump.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/fftools/dump.rs).
+
+5. **C-ABI Exports, Header, & Documentation**
+   - Exported `FfrsVideoDecoder` (`ffrs_video_decoder_alloc`/`send_packet`/`receive_frame`/`free`), `ffrs_dav1d_version`, `ffrs_vp9_split_superframe`, `ffrs_parser_probe_packet`, `ffrs_ivf_probe`, and `ffrs_matroska_probe` in [ffi/mod.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/ffi/mod.rs) and [ffmpeg_rs.h](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/include/ffmpeg_rs.h), verified by Rust and C11 (`cc -std=c11 -Wall -Wextra -Werror`) against `libffmpeg_rs.dylib` in [ffi_c_abi.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/tests/ffi_c_abi.rs).
+   - Updated [README.md](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/README.md), [lib.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/lib.rs), [codec/mod.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/codec/mod.rs), and [format/mod.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/src/format/mod.rs).
+
+### Verification
+
+- `cargo fmt && cargo clippy --offline --all-targets -- -D warnings` — exit 0, 0 warnings.
+- `cargo build --offline --lib && cargo test --offline` — **665 passed, 0 failed**:
+  - `src/lib.rs` unit tests: 523 passed
+  - [vp8_vp9_av1.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/tests/vp8_vp9_av1.rs): 6 passed (0-diff bit-exact vs system `ffmpeg` 9.1 across VP8 profiles 0/1/3, VP9 profiles 0–3 8/10-bit + 2-pass altref superframes + `vp9_superframe_split` BSF + lossless, AV1 8/10-bit + multi-tile, and multi-stream Matroska/WebM with `-map`)
+  - [ffi_c_abi.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/tests/ffi_c_abi.rs): 7 passed (including C11 compile/link/exec against `libffmpeg_rs.dylib`)
+  - [golden.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/tests/golden.rs): 31 passed; [image_codecs.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/tests/image_codecs.rs): 13 passed; [util.rs](file:///Users/gy/my_projects/Rust_lang/9999/ffmpeg_rs/tests/util.rs): 59 passed; remaining suites: 26 passed.
+
 <hr />
 
 Completed the macOS ARM64 & x86_64 cross-platform port, finished the in-progress H.264 Main Profile B-slice decoder, added dual-arch SIMD (`aarch64` NEON + `x86_64` SSE/SSE2/SSE4.1/AVX/AVX2/FMA3) and multi-threaded parallelism, implemented lossless FLAC decoding with SIMD LPC/decorrelation, and exposed a C-ABI/FFI layer matching `./FFmpeg`.
